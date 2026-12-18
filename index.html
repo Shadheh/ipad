@@ -1,0 +1,439 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="MiniGlass">
+  <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+  <meta name="theme-color" content="#09111e">
+  <title>MiniGlass · Desk Dashboard</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #07101d;
+      --panel: rgba(22, 36, 57, .66);
+      --panel-strong: rgba(26, 43, 67, .84);
+      --line: rgba(210, 229, 255, .13);
+      --text: #f2f6fc;
+      --muted: #9eafc5;
+      --blue: #8ecbff;
+      --blue2: #5da8ed;
+      --green: #9ed9c3;
+      --shadow: 0 16px 40px rgba(0,0,0,.24);
+    }
+    * { box-sizing: border-box; }
+    html { min-height: 100%; background: var(--bg); }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      padding: max(18px, env(safe-area-inset-top)) max(18px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left));
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+      background: radial-gradient(ellipse at 13% 0%, rgba(54,104,157,.30), transparent 35%),
+                  radial-gradient(ellipse at 100% 35%, rgba(51,82,132,.22), transparent 34%),
+                  linear-gradient(145deg, #07101d 0%, #0a1423 52%, #080f1b 100%);
+      background-attachment: fixed;
+      -webkit-font-smoothing: antialiased;
+    }
+    button, input, textarea { font: inherit; }
+    button { -webkit-tap-highlight-color: transparent; }
+    .shell { max-width: 1120px; margin: 0 auto; }
+    .topbar { display:flex; align-items:center; justify-content:space-between; margin: 2px 2px 18px; }
+    .brand { display:flex; align-items:center; gap:10px; letter-spacing:.12em; font-size:12px; font-weight:700; color:#dceaff; text-transform:uppercase; }
+    .brand-mark { width:27px; height:27px; border-radius:9px; border:1px solid rgba(180,220,255,.35); background:linear-gradient(145deg,rgba(129,193,246,.34),rgba(36,67,105,.22)); box-shadow:inset 0 1px 0 rgba(255,255,255,.16); position:relative; }
+    .brand-mark:after { content:""; position:absolute; width:8px; height:8px; border:1px solid #c8e5ff; border-radius:50%; top:8px; left:8px; box-shadow:0 0 12px rgba(142,203,255,.7); }
+    .top-meta { color:var(--muted); font-size:11px; letter-spacing:.08em; text-transform:uppercase; }
+    .grid { display:grid; grid-template-columns:repeat(12,minmax(0,1fr)); gap:14px; }
+    .card {
+      min-width:0; border:1px solid var(--line); border-radius:22px; padding:18px;
+      background:linear-gradient(145deg,rgba(255,255,255,.075),rgba(255,255,255,.018)), var(--panel);
+      box-shadow:var(--shadow), inset 0 1px 0 rgba(255,255,255,.07);
+      -webkit-backdrop-filter:blur(18px); backdrop-filter:blur(18px);
+    }
+    .clock-card { grid-column:span 7; min-height:220px; display:flex; flex-direction:column; justify-content:space-between; overflow:hidden; position:relative; }
+    .clock-card:after { content:""; pointer-events:none; position:absolute; width:240px; height:240px; border-radius:50%; right:-72px; bottom:-150px; background:rgba(91,157,222,.13); filter:blur(5px); }
+    .weather-card { grid-column:span 5; min-height:220px; }
+    .notes-card { grid-column:span 7; min-height:250px; }
+    .side-card { grid-column:span 5; }
+    .calendar-card { grid-column:span 7; }
+    .timer-card { grid-column:span 5; }
+    .section-head { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:13px; }
+    .eyebrow { color:var(--muted); font-size:10px; font-weight:700; letter-spacing:.15em; text-transform:uppercase; }
+    .micro { color:var(--muted); font-size:11px; }
+    .clock-time { font-size:clamp(58px,9vw,92px); line-height:.98; letter-spacing:-.075em; font-weight:300; font-variant-numeric:tabular-nums; white-space:nowrap; margin:12px 0 6px -4px; text-shadow:0 5px 30px rgba(104,171,231,.13); }
+    .clock-date { font-size:14px; color:#c2d0e2; letter-spacing:.015em; }
+    .clock-bottom { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-top:16px; }
+    .status-pill { display:inline-flex; align-items:center; gap:7px; border:1px solid rgba(175,215,255,.16); background:rgba(105,158,212,.09); padding:7px 10px; border-radius:99px; font-size:10px; color:#c4d8ed; }
+    .status-dot { width:6px; height:6px; border-radius:50%; background:#94d8bd; box-shadow:0 0 9px rgba(148,216,189,.7); }
+    .weather-main { display:flex; align-items:center; gap:12px; margin:13px 0 10px; }
+    .weather-icon { font-size:38px; width:48px; text-align:center; }
+    .temperature { font-size:47px; letter-spacing:-.07em; font-weight:300; line-height:1; font-variant-numeric:tabular-nums; }
+    .weather-desc { color:#d1dceb; font-size:12px; margin-top:5px; }
+    .weather-stats { display:flex; gap:18px; color:var(--muted); font-size:11px; margin-top:13px; }
+    .weather-stats strong { display:block; color:#e3edf8; font-size:13px; font-weight:500; margin-top:3px; }
+    .soft-button, .primary-button, .icon-button, .mode-button {
+      border:1px solid rgba(182,215,247,.17); color:#eaf4ff; background:rgba(122,169,214,.12);
+      border-radius:12px; min-height:38px; padding:9px 12px; cursor:pointer;
+    }
+    .soft-button { font-size:11px; }
+    .primary-button { background:linear-gradient(135deg,rgba(111,178,238,.36),rgba(66,117,177,.26)); border-color:rgba(162,211,255,.3); font-size:12px; font-weight:600; }
+    .icon-button { width:38px; padding:0; font-size:16px; }
+    button:active { opacity:.72; }
+    textarea, input[type="text"], input[type="date"], input[type="time"], input[type="number"] {
+      width:100%; color:var(--text); background:rgba(3,10,19,.36); border:1px solid rgba(190,218,248,.14);
+      border-radius:12px; outline:none; padding:11px 12px; min-height:42px;
+    }
+    textarea:focus, input:focus { border-color:rgba(142,203,255,.54); }
+    textarea { min-height:155px; resize:vertical; line-height:1.55; font-size:13px; }
+    input::placeholder, textarea::placeholder { color:#71849d; }
+    .save-line { display:flex; align-items:center; justify-content:space-between; margin-top:9px; gap:10px; }
+    .form-row { display:flex; gap:8px; margin-top:10px; }
+    .form-row > * { min-width:0; }
+    .event-form { display:grid; grid-template-columns:1.3fr 1fr 92px auto; gap:7px; margin-bottom:12px; }
+    .event-form input { min-height:38px; padding:8px 9px; font-size:11px; }
+    .event-form button { white-space:nowrap; }
+    .event-list { display:flex; flex-direction:column; gap:7px; max-height:176px; overflow:auto; -webkit-overflow-scrolling:touch; }
+    .event-item { display:flex; align-items:center; justify-content:space-between; gap:9px; border:1px solid rgba(190,218,248,.1); border-radius:12px; background:rgba(5,13,23,.22); padding:9px 10px; }
+    .event-name { font-size:12px; color:#e6eef8; overflow-wrap:anywhere; }
+    .event-date { font-size:10px; color:var(--muted); margin-top:3px; }
+    .remove-event { border:0; color:#8fa4bc; background:transparent; font-size:18px; padding:2px 5px; }
+    .empty { color:#8799af; font-size:11px; padding:10px 2px; }
+    .music-area { display:flex; flex-direction:column; gap:10px; }
+    .music-drop { display:flex; justify-content:space-between; align-items:center; gap:10px; border:1px dashed rgba(175,215,255,.23); border-radius:14px; padding:12px; background:rgba(4,12,22,.2); }
+    .music-title { font-size:12px; font-weight:600; }
+    .music-sub { color:var(--muted); font-size:10px; margin-top:4px; }
+    .file-label { display:inline-block; text-align:center; cursor:pointer; white-space:nowrap; }
+    #audioFile { position:absolute; width:1px; height:1px; opacity:0; overflow:hidden; }
+    audio { width:100%; height:38px; }
+    .mode-row { display:flex; gap:7px; margin-bottom:14px; }
+    .mode-button { flex:1; font-size:11px; }
+    .mode-button.active { background:rgba(112,177,237,.25); border-color:rgba(158,211,255,.4); color:#fff; }
+    .timer-display { text-align:center; font-size:56px; font-weight:300; letter-spacing:-.06em; font-variant-numeric:tabular-nums; margin:8px 0 13px; }
+    .timer-input { display:flex; align-items:center; justify-content:center; gap:7px; margin-bottom:13px; }
+    .timer-input input { width:76px; text-align:center; }
+    .timer-controls { display:flex; justify-content:center; gap:8px; }
+    .footer { text-align:center; color:#6f829b; font-size:10px; letter-spacing:.04em; padding:17px 0 2px; }
+    .footer a { color:#91bde5; text-decoration:none; }
+    .notice { color:#8fa3bb; font-size:10px; line-height:1.45; }
+    .hidden { display:none !important; }
+    @media (max-width:700px) {
+      body { padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(18px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); }
+      .grid { grid-template-columns:1fr; gap:11px; }
+      .clock-card, .weather-card, .notes-card, .side-card, .calendar-card, .timer-card { grid-column:1; }
+      .clock-card, .weather-card { min-height:190px; }
+      .clock-time { font-size:70px; }
+      .event-form { grid-template-columns:1fr 1fr; }
+      .event-form button { min-height:38px; }
+      .top-meta { font-size:9px; }
+    }
+    @media (prefers-reduced-motion: reduce) { * { scroll-behavior:auto !important; transition:none !important; animation:none !important; } }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar">
+      <div class="brand"><span class="brand-mark"></span><span>MiniGlass</span></div>
+      <div class="top-meta">Personal desk system&nbsp; · &nbsp;01</div>
+    </header>
+
+    <main class="grid">
+      <section class="card clock-card">
+        <div class="eyebrow">Local time · India</div>
+        <div>
+          <div class="clock-time" id="clock">--:--</div>
+          <div class="clock-date" id="dateLine">Loading date…</div>
+        </div>
+        <div class="clock-bottom">
+          <span class="status-pill"><span class="status-dot"></span> Your quiet corner</span>
+          <span class="micro" id="weekLine"></span>
+        </div>
+      </section>
+
+      <section class="card weather-card">
+        <div class="section-head">
+          <div class="eyebrow">Weather nearby</div>
+          <button class="soft-button" id="weatherRefresh" type="button">Refresh ↻</button>
+        </div>
+        <div class="weather-main">
+          <div class="weather-icon" id="weatherIcon">☁️</div>
+          <div><div class="temperature" id="temperature">--°</div><div class="weather-desc" id="weatherText">Tap refresh to find your weather</div></div>
+        </div>
+        <div class="weather-stats">
+          <div>FEELS LIKE<strong id="feelsLike">--°</strong></div>
+          <div>HUMIDITY<strong id="humidity">--%</strong></div>
+          <div>WIND<strong id="wind">-- km/h</strong></div>
+        </div>
+        <div class="notice" id="weatherStatus" style="margin-top:12px">Location permission is requested only when you refresh weather.</div>
+      </section>
+
+      <section class="card notes-card">
+        <div class="section-head">
+          <div><div class="eyebrow">Quick notes</div><div class="micro" style="margin-top:5px">A little space for things to remember</div></div>
+          <span class="status-pill">Saved on this iPad</span>
+        </div>
+        <textarea id="notes" placeholder="Ideas, reminders, tiny plans…" autocapitalize="sentences" spellcheck="true"></textarea>
+        <div class="save-line"><span class="notice" id="saveStatus">Autosaves as you type</span><button class="soft-button" id="clearNotes" type="button">Clear notes</button></div>
+      </section>
+
+      <section class="card side-card">
+        <div class="section-head"><div class="eyebrow">Music station</div><span class="micro">Local audio</span></div>
+        <div class="music-area">
+          <div class="music-drop">
+            <div><div class="music-title" id="trackName">No track selected</div><div class="music-sub">Choose an audio file from Files</div></div>
+            <label for="audioFile" class="soft-button file-label">Choose file</label>
+            <input id="audioFile" type="file" accept="audio/*">
+          </div>
+          <audio id="audioPlayer" controls preload="none"></audio>
+          <div class="notice">This plays a file you choose. It cannot remotely control the iOS Music app.</div>
+        </div>
+      </section>
+
+      <section class="card calendar-card">
+        <div class="section-head"><div class="eyebrow">Upcoming</div><span class="micro">Your small calendar</span></div>
+        <form id="eventForm" class="event-form">
+          <input id="eventName" type="text" maxlength="70" placeholder="Event name" required>
+          <input id="eventDate" type="date" required>
+          <input id="eventTime" type="time">
+          <button class="primary-button" type="submit">Add</button>
+        </form>
+        <div id="eventList" class="event-list"><div class="empty">No events yet. Add something to remember.</div></div>
+        <div class="notice" style="margin-top:10px">Events are stored locally in this browser, not synced to iCloud Calendar.</div>
+      </section>
+
+      <section class="card timer-card">
+        <div class="section-head"><div class="eyebrow">Focus tools</div><span class="micro">Timer / stopwatch</span></div>
+        <div class="mode-row">
+          <button class="mode-button active" id="timerMode" type="button">Timer</button>
+          <button class="mode-button" id="stopwatchMode" type="button">Stopwatch</button>
+        </div>
+        <div class="timer-display" id="timerDisplay">25:00</div>
+        <div class="timer-input" id="timerInputs">
+          <input id="timerMinutes" type="number" min="0" max="999" value="25" aria-label="Minutes">
+          <span class="micro">minutes</span>
+        </div>
+        <div class="timer-controls">
+          <button class="primary-button" id="startTimer" type="button">Start</button>
+          <button class="soft-button" id="resetTimer" type="button">Reset</button>
+        </div>
+        <div class="notice" id="timerStatus" style="text-align:center;margin-top:12px">A gentle nudge to focus.</div>
+      </section>
+    </main>
+    <footer class="footer">MINIGLASS · MADE FOR A SMALL SCREEN · <a href="https://open-meteo.com/" target="_blank" rel="noopener">WEATHER BY OPEN-METEO</a></footer>
+  </div>
+
+  <script>
+  (function () {
+    'use strict';
+    var $ = function (id) { return document.getElementById(id); };
+    function safeGet(key, fallback) {
+      try { var value = window.localStorage.getItem(key); return value === null ? fallback : value; }
+      catch (e) { return fallback; }
+    }
+    function safeSet(key, value) {
+      try { window.localStorage.setItem(key, value); return true; }
+      catch (e) { return false; }
+    }
+    function pad(number) { return number < 10 ? '0' + number : String(number); }
+
+    function updateClock() {
+      var now = new Date();
+      $('clock').textContent = pad(now.getHours()) + ':' + pad(now.getMinutes());
+      var days = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+      var months = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+      $('dateLine').textContent = days[now.getDay()] + ', ' + now.getDate() + ' ' + months[now.getMonth()] + ' ' + now.getFullYear();
+      var start = new Date(now.getFullYear(), 0, 1);
+      var day = Math.floor((now - start) / 86400000) + 1;
+      $('weekLine').textContent = 'DAY ' + day + ' OF ' + (isLeapYear(now.getFullYear()) ? '366' : '365');
+    }
+    function isLeapYear(year) { return (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0; }
+    updateClock(); window.setInterval(updateClock, 1000);
+
+    // Notes are stored only in this browser's local storage.
+    $('notes').value = safeGet('miniglass-notes-v1', '');
+    var noteSaveTimer = null;
+    $('notes').addEventListener('input', function () {
+      $('saveStatus').textContent = 'Saving…';
+      if (noteSaveTimer) window.clearTimeout(noteSaveTimer);
+      noteSaveTimer = window.setTimeout(function () {
+        var ok = safeSet('miniglass-notes-v1', $('notes').value);
+        $('saveStatus').textContent = ok ? 'Saved just now' : 'Could not save — browser storage may be full';
+      }, 250);
+    });
+    $('clearNotes').addEventListener('click', function () {
+      if (window.confirm('Clear all your saved notes?')) {
+        $('notes').value = '';
+        safeSet('miniglass-notes-v1', '');
+        $('saveStatus').textContent = 'Notes cleared';
+      }
+    });
+
+    // Weather: browser location + Open-Meteo. Requires HTTPS and permission.
+    function weatherDescription(code) {
+      if (code === 0) return ['☀️', 'Clear sky'];
+      if (code === 1 || code === 2) return ['🌤️', 'Mostly clear'];
+      if (code === 3) return ['☁️', 'Overcast'];
+      if (code === 45 || code === 48) return ['🌫️', 'Fog'];
+      if (code >= 51 && code <= 57) return ['🌦️', 'Drizzle'];
+      if (code >= 61 && code <= 67) return ['🌧️', 'Rain'];
+      if (code >= 71 && code <= 77) return ['❄️', 'Snow'];
+      if (code >= 80 && code <= 82) return ['🌧️', 'Rain showers'];
+      if (code >= 85 && code <= 86) return ['🌨️', 'Snow showers'];
+      if (code >= 95) return ['⛈️', 'Thunderstorm'];
+      return ['☁️', 'Current conditions'];
+    }
+    function showWeatherError(message) { $('weatherStatus').textContent = message; }
+    function loadWeather() {
+      if (!navigator.geolocation) { showWeatherError('Location is not available in this browser.'); return; }
+      $('weatherStatus').textContent = 'Finding your location…';
+      $('weatherRefresh').disabled = true;
+      navigator.geolocation.getCurrentPosition(function (position) {
+        var lat = position.coords.latitude;
+        var lon = position.coords.longitude;
+        var url = 'https://api.open-meteo.com/v1/forecast?latitude=' + encodeURIComponent(lat) + '&longitude=' + encodeURIComponent(lon) + '&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m&timezone=auto';
+        fetch(url).then(function (response) {
+          if (!response.ok) throw new Error('Weather service returned an error.');
+          return response.json();
+        }).then(function (data) {
+          if (!data.current) throw new Error('Weather data was unavailable.');
+          var current = data.current;
+          var description = weatherDescription(Number(current.weather_code));
+          $('weatherIcon').textContent = description[0];
+          $('temperature').textContent = Math.round(current.temperature_2m) + '°';
+          $('weatherText').textContent = description[1];
+          $('feelsLike').textContent = Math.round(current.apparent_temperature) + '°';
+          $('humidity').textContent = Math.round(current.relative_humidity_2m) + '%';
+          $('wind').textContent = Math.round(current.wind_speed_10m) + ' km/h';
+          showWeatherError('Updated just now · Location used for this weather request.');
+        }).catch(function () { showWeatherError('Could not load weather. Check Wi-Fi and try again.'); })
+        .then(function () { $('weatherRefresh').disabled = false; });
+      }, function (error) {
+        var message = 'Allow location access in Safari, then refresh.';
+        if (error && error.code === 3) message = 'Location request timed out. Try refresh again.';
+        if (error && error.code === 2) message = 'Could not determine location. Check Location Services.';
+        showWeatherError(message); $('weatherRefresh').disabled = false;
+      }, { enableHighAccuracy: false, timeout: 15000, maximumAge: 600000 });
+    }
+    $('weatherRefresh').addEventListener('click', loadWeather);
+
+    // Music: file playback is temporary; select the track again after reloading.
+    var audioUrl = null;
+    $('audioFile').addEventListener('change', function () {
+      var file = this.files && this.files[0];
+      if (!file) return;
+      if (audioUrl) window.URL.revokeObjectURL(audioUrl);
+      audioUrl = window.URL.createObjectURL(file);
+      $('audioPlayer').src = audioUrl;
+      $('trackName').textContent = file.name;
+      $('audioPlayer').load();
+    });
+    window.addEventListener('beforeunload', function () { if (audioUrl) window.URL.revokeObjectURL(audioUrl); });
+
+    // Small local events list.
+    var events = [];
+    try { events = JSON.parse(safeGet('miniglass-events-v1', '[]')) || []; } catch (e) { events = []; }
+    var today = new Date();
+    $('eventDate').value = today.getFullYear() + '-' + pad(today.getMonth() + 1) + '-' + pad(today.getDate());
+    function saveEvents() { safeSet('miniglass-events-v1', JSON.stringify(events)); }
+    function formatEventDate(value, time) {
+      var parts = value.split('-');
+      var date = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+      var result = date.toLocaleDateString(undefined, { day:'numeric', month:'short', year:'numeric' });
+      return result + (time ? ' · ' + time : '');
+    }
+    function renderEvents() {
+      var list = $('eventList');
+      while (list.firstChild) list.removeChild(list.firstChild);
+      events.sort(function (a, b) { return (a.date + (a.time || '')) < (b.date + (b.time || '')) ? -1 : 1; });
+      if (!events.length) { var empty = document.createElement('div'); empty.className = 'empty'; empty.textContent = 'No events yet. Add something to remember.'; list.appendChild(empty); return; }
+      var now = new Date();
+      var todayKey = now.getFullYear() + '-' + pad(now.getMonth() + 1) + '-' + pad(now.getDate());
+      events = events.filter(function (event) { return event.date >= todayKey; });
+      if (!events.length) { var none = document.createElement('div'); none.className = 'empty'; none.textContent = 'No upcoming events. Add something new.'; list.appendChild(none); saveEvents(); return; }
+      events.slice(0, 12).forEach(function (event) {
+        var row = document.createElement('div'); row.className = 'event-item';
+        var info = document.createElement('div'); info.style.minWidth = '0';
+        var name = document.createElement('div'); name.className = 'event-name'; name.textContent = event.name;
+        var date = document.createElement('div'); date.className = 'event-date'; date.textContent = formatEventDate(event.date, event.time);
+        info.appendChild(name); info.appendChild(date);
+        var remove = document.createElement('button'); remove.className = 'remove-event'; remove.type = 'button'; remove.setAttribute('aria-label', 'Remove ' + event.name); remove.textContent = '×';
+        remove.addEventListener('click', function () { events = events.filter(function (item) { return item.id !== event.id; }); saveEvents(); renderEvents(); });
+        row.appendChild(info); row.appendChild(remove); list.appendChild(row);
+      });
+    }
+    $('eventForm').addEventListener('submit', function (event) {
+      event.preventDefault();
+      var name = $('eventName').value.replace(/^\s+|\s+$/g, '');
+      var date = $('eventDate').value;
+      if (!name || !date) return;
+      events.push({ id: String(new Date().getTime()) + String(Math.floor(Math.random() * 1000)), name: name, date: date, time: $('eventTime').value || '' });
+      saveEvents(); renderEvents(); $('eventName').value = ''; $('eventTime').value = '';
+    });
+    renderEvents();
+
+    // Timer and stopwatch.
+    var mode = 'timer';
+    var timerRemaining = null;
+    var timerInterval = null;
+    var timerEndsAt = 0;
+    var stopwatchElapsed = 0;
+    var stopwatchInterval = null;
+    var stopwatchStartedAt = 0;
+    function formatDuration(total) {
+      total = Math.max(0, Math.floor(total));
+      var minutes = Math.floor(total / 60);
+      var seconds = total % 60;
+      return pad(minutes) + ':' + pad(seconds);
+    }
+    function stopTimerInterval() { if (timerInterval) window.clearInterval(timerInterval); timerInterval = null; }
+    function stopStopwatchInterval() { if (stopwatchInterval) window.clearInterval(stopwatchInterval); stopwatchInterval = null; }
+    function updateTimerDisplay() {
+      if (mode === 'timer') $('timerDisplay').textContent = formatDuration(timerRemaining === null ? Number($('timerMinutes').value || 25) * 60 : timerRemaining);
+      else $('timerDisplay').textContent = formatDuration(stopwatchElapsed);
+    }
+    function selectMode(next) {
+      if (timerInterval) timerRemaining = Math.max(0, Math.ceil((timerEndsAt - new Date().getTime()) / 1000));
+      if (stopwatchInterval) stopwatchElapsed = Math.floor((new Date().getTime() - stopwatchStartedAt) / 1000);
+      stopTimerInterval(); stopStopwatchInterval(); mode = next;
+      $('timerMode').className = next === 'timer' ? 'mode-button active' : 'mode-button';
+      $('stopwatchMode').className = next === 'stopwatch' ? 'mode-button active' : 'mode-button';
+      $('timerInputs').className = next === 'timer' ? 'timer-input' : 'timer-input hidden';
+      $('startTimer').textContent = 'Start';
+      $('timerStatus').textContent = next === 'timer' ? 'A gentle nudge to focus.' : 'Measure a moment, at your pace.';
+      updateTimerDisplay();
+    }
+    $('timerMode').addEventListener('click', function () { selectMode('timer'); });
+    $('stopwatchMode').addEventListener('click', function () { selectMode('stopwatch'); });
+    $('timerMinutes').addEventListener('change', function () { if (mode === 'timer' && !timerInterval) { timerRemaining = null; updateTimerDisplay(); } });
+    $('startTimer').addEventListener('click', function () {
+      if (mode === 'timer') {
+        if (timerInterval) {
+          timerRemaining = Math.max(0, Math.ceil((timerEndsAt - new Date().getTime()) / 1000));
+          stopTimerInterval(); updateTimerDisplay(); $('startTimer').textContent = 'Resume'; $('timerStatus').textContent = 'Paused'; return;
+        }
+        if (timerRemaining === null || timerRemaining <= 0) timerRemaining = Math.max(1, Math.min(999, Number($('timerMinutes').value || 25))) * 60;
+        timerEndsAt = new Date().getTime() + timerRemaining * 1000;
+        $('startTimer').textContent = 'Pause'; $('timerStatus').textContent = 'Focus time is running.';
+        timerInterval = window.setInterval(function () {
+          timerRemaining = Math.max(0, Math.ceil((timerEndsAt - new Date().getTime()) / 1000)); updateTimerDisplay();
+          if (timerRemaining <= 0) { stopTimerInterval(); $('startTimer').textContent = 'Start again'; $('timerStatus').textContent = 'Time is up. Take a little break.'; updateTimerDisplay(); }
+        }, 500);
+      } else {
+        if (stopwatchInterval) { stopStopwatchInterval(); $('startTimer').textContent = 'Resume'; $('timerStatus').textContent = 'Paused'; return; }
+        stopwatchStartedAt = new Date().getTime() - stopwatchElapsed * 1000;
+        $('startTimer').textContent = 'Pause'; $('timerStatus').textContent = 'Stopwatch is running.';
+        stopwatchInterval = window.setInterval(function () { stopwatchElapsed = Math.floor((new Date().getTime() - stopwatchStartedAt) / 1000); updateTimerDisplay(); }, 250);
+      }
+    });
+    $('resetTimer').addEventListener('click', function () {
+      stopTimerInterval(); stopStopwatchInterval(); $('startTimer').textContent = 'Start';
+      if (mode === 'timer') { timerRemaining = null; timerEndsAt = 0; $('timerStatus').textContent = 'Timer reset.'; }
+      else { stopwatchElapsed = 0; $('timerStatus').textContent = 'Stopwatch reset.'; }
+      updateTimerDisplay();
+    });
+    updateTimerDisplay();
+  }());
+  </script>
+</body>
+</html>
